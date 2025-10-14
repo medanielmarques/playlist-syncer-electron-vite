@@ -1,11 +1,13 @@
-import { SyncFrequency } from "@/components/dashboard/add-playlist-dialog";
-import { DashboardHeader } from "@/components/dashboard/dashboard-header";
-import { DashboardMetricsSection } from "@/components/dashboard/dashboard-metrics-section";
-import { type PlaylistSummary } from "@/components/dashboard/playlist-list";
-import { PlaylistsSection } from "@/components/dashboard/playlists-section";
-import { useMemo, useState } from "react";
+import { SyncFrequency } from "@/components/dashboard/add-playlist-dialog"
+import { DashboardHeader } from "@/components/dashboard/dashboard-header"
+import { DashboardMetricsSection } from "@/components/dashboard/dashboard-metrics-section"
+import { type PlaylistSummary } from "@/components/dashboard/playlist-list"
+import { PlaylistsSection } from "@/components/dashboard/playlists-section"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { useMemo, useState } from "react"
 
-const defaultDestination = "~/Videos/Playlist Sync";
+const defaultDestination = "~/Videos/Playlist Sync"
 
 const initialPlaylists: PlaylistSummary[] = [
   {
@@ -49,38 +51,43 @@ const initialPlaylists: PlaylistSummary[] = [
     lastRunSummary: "Network error, will retry.",
     syncing: true,
   },
-];
+]
 
-type SyncStatus = "idle" | "syncing" | "paused";
+type SyncStatus = "idle" | "syncing" | "paused"
 
 export function App() {
   const [playlists, setPlaylists] =
-    useState<PlaylistSummary[]>(initialPlaylists);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [trayEnabled, setTrayEnabled] = useState(true);
-  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
-  const [syncStatus, setSyncStatus] = useState<SyncStatus>("idle");
-  const [addDialogOpen, setAddDialogOpen] = useState(false);
+    useState<PlaylistSummary[]>(initialPlaylists)
+  const [searchTerm, setSearchTerm] = useState("")
+  const [trayEnabled, setTrayEnabled] = useState(true)
+  const [notificationsEnabled, setNotificationsEnabled] = useState(true)
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>("idle")
+  const [addDialogOpen, setAddDialogOpen] = useState(false)
+
+  // Test download state
+  const [testUrl, setTestUrl] = useState("")
+  const [downloadStatus, setDownloadStatus] = useState("")
+  const [isDownloading, setIsDownloading] = useState(false)
 
   const totals = useMemo(
     () => ({
       playlists: playlists.length,
       pendingVideos: playlists.reduce(
         (acc, playlist) => acc + playlist.pendingItems,
-        0
+        0,
       ),
       syncedVideos: 412,
       storageUsed: "128 GB",
     }),
-    [playlists]
-  );
+    [playlists],
+  )
 
   const handleCreatePlaylist = (data: {
-    name: string;
-    url: string;
-    destination?: string;
-    autoSync: boolean;
-    frequency: SyncFrequency;
+    name: string
+    url: string
+    destination?: string
+    autoSync: boolean
+    frequency: SyncFrequency
   }) => {
     const newPlaylist: PlaylistSummary = {
       id: crypto.randomUUID(),
@@ -92,10 +99,10 @@ export function App() {
       includeShorts: false,
       pendingItems: 0,
       lastRunStatus: undefined,
-    };
+    }
 
-    setPlaylists((prev) => [newPlaylist, ...prev]);
-  };
+    setPlaylists((prev) => [newPlaylist, ...prev])
+  }
 
   const handleToggleAutoSync = (playlistId: string, nextValue: boolean) => {
     setPlaylists((prev) =>
@@ -105,27 +112,86 @@ export function App() {
               ...playlist,
               autoSync: nextValue,
             }
-          : playlist
-      )
-    );
-  };
+          : playlist,
+      ),
+    )
+  }
 
   const handleDelete = (playlistId: string) => {
     setPlaylists((prev) =>
-      prev.filter((playlist) => playlist.id !== playlistId)
-    );
-  };
+      prev.filter((playlist) => playlist.id !== playlistId),
+    )
+  }
 
-  const handleSyncAll = () => setSyncStatus("syncing");
+  const handleSyncAll = () => setSyncStatus("syncing")
   const handleSyncPlaylists = (_playlistIds: string[]) =>
-    setSyncStatus("syncing");
-  const handleQueueSync = (_playlistId: string) => setSyncStatus("syncing");
-  const handlePauseSync = (_playlistId: string) => setSyncStatus("paused");
+    setSyncStatus("syncing")
+  const handleQueueSync = (_playlistId: string) => setSyncStatus("syncing")
+  const handlePauseSync = (_playlistId: string) => setSyncStatus("paused")
+
+  const handleTestDownload = async () => {
+    if (!testUrl.trim()) {
+      setDownloadStatus("Please enter a video URL")
+      return
+    }
+
+    setIsDownloading(true)
+    setDownloadStatus("Starting download...")
+
+    try {
+      const result = await window.ipcRenderer.downloadVideo(testUrl)
+
+      if (result.success) {
+        setDownloadStatus(`✓ ${result.message}`)
+      } else {
+        setDownloadStatus(`✗ ${result.message}`)
+      }
+    } catch (error) {
+      setDownloadStatus(
+        `✗ Error: ${error instanceof Error ? error.message : String(error)}`,
+      )
+    } finally {
+      setIsDownloading(false)
+    }
+  }
 
   return (
     <div className="from-background via-background to-background/80 min-h-dvh">
       <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 pt-8 pb-12 lg:px-8">
         <DashboardHeader />
+
+        {/* Test Download Section */}
+        <div className="rounded-lg border border-cyan-500/20 bg-slate-900/50 p-6">
+          <h2 className="mb-4 text-lg font-semibold text-cyan-400">
+            Test yt-dlp Download
+          </h2>
+          <div className="flex flex-col gap-4">
+            <div className="flex gap-2">
+              <Input
+                type="text"
+                placeholder="Enter YouTube video URL..."
+                value={testUrl}
+                onChange={(e) => setTestUrl(e.target.value)}
+                className="flex-1"
+                disabled={isDownloading}
+              />
+              <Button
+                onClick={handleTestDownload}
+                disabled={isDownloading}
+                className="bg-cyan-600 hover:bg-cyan-700"
+              >
+                {isDownloading ? "Downloading..." : "Test Download"}
+              </Button>
+            </div>
+            {downloadStatus && (
+              <div
+                className={`text-sm ${downloadStatus.startsWith("✓") ? "text-green-400" : downloadStatus.startsWith("✗") ? "text-red-400" : "text-gray-400"}`}
+              >
+                {downloadStatus}
+              </div>
+            )}
+          </div>
+        </div>
 
         <PlaylistsSection
           playlists={playlists}
@@ -154,22 +220,22 @@ export function App() {
         />
       </div>
     </div>
-  );
+  )
 }
 
 function labelFromFrequency(frequency: SyncFrequency) {
   switch (frequency) {
     case "manual":
-      return "Manual sync";
+      return "Manual sync"
     case "15m":
-      return "Every 15 minutes";
+      return "Every 15 minutes"
     case "hourly":
-      return "Every hour";
+      return "Every hour"
     case "daily":
-      return "Daily";
+      return "Daily"
     case "weekly":
-      return "Weekly";
+      return "Weekly"
     default:
-      return "Manual sync";
+      return "Manual sync"
   }
 }
