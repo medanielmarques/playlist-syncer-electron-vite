@@ -17,7 +17,9 @@
     "build": "tsc && vite build && electron-builder",
     "preview": "vite preview",
     "pretest": "vite build --mode=test",
-    "test": "vitest run"
+    "test": "vitest run",
+    "postinstall": "node scripts/download-yt-dlp.mjs",
+    "download-ytdlp": "node scripts/download-yt-dlp.mjs"
   },
   "dependencies": {
     "@radix-ui/react-checkbox": "^1.3.3",
