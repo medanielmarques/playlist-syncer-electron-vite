@@ -85,6 +85,7 @@ async function downloadVideo(
       "mp4",
       "--no-mtime", // Don't use Last-modified header for file modification time
       "--no-check-certificates", // Skip certificate verification (use with caution)
+      "--download-archive",
     ]
 
     return new Promise((resolve) => {
